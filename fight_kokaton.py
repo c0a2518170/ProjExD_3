@@ -173,6 +173,9 @@ def main():
                 if beam.rct.colliderect(bomb.rct):
                     bomb = None
                     beam = None
+                    bird.change_img(6, screen)
+                    pg.display.update()
+                    time.sleep(0.5)
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
