@@ -9,7 +9,7 @@ import pygame as pg
 WIDTH = 1100  # ゲームウィンドウの幅
 HEIGHT = 650  # ゲームウィンドウの高さ
 NUM_OF_BOMBS = 5 #爆弾の数
-RESPAWN_INTERVAL = 1 #爆弾の生成間隔
+RESPAWN_INTERVAL = 100 #爆弾の生成間隔
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
