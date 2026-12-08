@@ -2,6 +2,7 @@ import os
 import random
 import sys
 import time
+import math
 import pygame as pg
 
 
@@ -56,6 +57,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
+        self.dire = (+5,0)
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -81,6 +83,7 @@ class Bird:
         if check_bound(self.rct) != (True, True):
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
+            self.dire = tuple(sum_mv)
             self.img = __class__.imgs[tuple(sum_mv)]
         screen.blit(self.img, self.rct)
 
@@ -93,11 +96,28 @@ class Beam:
         ビーム画像Surfaceを生成する
         引数 bird：ビームを放つこうかとん（Birdインスタンス）
         """
-        self.img = pg.画像のロード(f"fig/beam.png")
-        self.rct = self.img.Rectの取得()
-        self.ビームの中心縦座標 = bird.rct.centery
-        self.ビームの左座標 = bird.rct.right
-        self.vx, self.vy = +5, 0
+        self.vx, self.vy = bird.dire
+
+        angle = math.degrees(
+            math.atan2(-self.vy, self.vx)
+        )
+
+        self.img = pg.transform.rotozoom(
+            pg.image.load("fig/beam.png"),
+            angle,
+            1.0
+        )
+        self.rct = self.img.get_rect()
+        
+        self.rct.centerx = (
+            bird.rct.centerx
+            + bird.rct.width * self.vx // 5
+        )
+        
+        self.rct.centery = (
+            bird.rct.centery
+            + bird.rct.height * self.vy // 5
+        )
 
     def update(self, screen: pg.Surface):
         """
@@ -177,7 +197,8 @@ def main():
         for _ in range(NUM_OF_BOMBS)
     ]
 
-    beam = None
+    beams = []
+    score = Score()
     clock = pg.time.Clock()
     tmr = 0
 
@@ -186,7 +207,7 @@ def main():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                beam = Beam(bird)
+                beams.append(Beam(bird))
 
         screen.blit(bg_img, [0, 0])
 
@@ -205,26 +226,39 @@ def main():
 
         # ビームと爆弾の衝突判定
         for i, bomb in enumerate(bombs):
-            if beam is not None:
-                if beam.rct.colliderect(bomb.rct):
-                    bombs[i] = None
-                    beam = None
+            for j, beam in enumerate(beams):
+                if beam is not None:
+                    if beam.rct.colliderect(bomb.rct):
+                        bombs[i] = None
+                        beams[j] = None
+                        score.value += 1
 
-                    bird.change_img(6, screen)
-                    pg.display.update()
-                    time.sleep(0.5)
+                        bird.change_img(6, screen)
+                        pg.display.update()
+                        time.sleep(0.5)
+                        break
 
         # 消滅した爆弾をリストから削除
         bombs = [bomb for bomb in bombs if bomb is not None]
 
+        # 消滅したビームと画面外のビームを削除
+        beams = [
+            beam for beam in beams
+            if beam is not None
+            and check_bound(beam.rct) == (True, True)
+        ]
+
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
 
-        if beam is not None:
-            beam.update(screen)
+        for beam in beams:
+            if beam is not None:
+                beam.update(screen)
 
         for bomb in bombs:
             bomb.update(screen)
+
+        score.update(screen)
 
         pg.display.update()
         tmr += 1
