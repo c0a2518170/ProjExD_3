@@ -84,12 +84,11 @@ class Bird:
             self.img = __class__.imgs[tuple(sum_mv)]
         screen.blit(self.img, self.rct)
 
-
-# ビームクラス:
+class Beam:
     """
     こうかとんが放つビームに関するクラス
     """
-    def イニシャライザ(self, bird:"Bird"):
+    def __init__(self, bird:"Bird"):
         """
         ビーム画像Surfaceを生成する
         引数 bird：ビームを放つこうかとん（Birdインスタンス）
@@ -146,7 +145,12 @@ def main():
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
-    bomb = Bomb((255, 0, 0), 10)
+
+    bombs = [
+        Bomb((255, 0, 0), 10)
+        for _ in range(NUM_OF_BOMBS)
+    ]
+
     beam = None
     clock = pg.time.Clock()
     tmr = 0
@@ -161,25 +165,31 @@ def main():
         screen.blit(bg_img, [0, 0])
 
         # こうかとんと爆弾の衝突判定
-        if bomb is not None:
-            if bird.rct.colliderect(bomb.rct):
-                bird.change_img(8, screen)
-                pg.display.update()
-                time.sleep(1)
-                return
-
-        # ビームと爆弾の衝突判定
-        if bomb is not None:
+        for bomb in bombs:
             if bird.rct.colliderect(bomb.rct):
                 bird.change_img(8, screen)
 
                 fonto = pg.font.Font(None, 80)
                 txt = fonto.render("Game Over", True, (255, 0, 0))
-                screen.blit(txt, [WIDTH//2-150, HEIGHT//2])
+                screen.blit(txt, [400, 300])
 
                 pg.display.update()
                 time.sleep(1)
                 return
+
+        # ビームと爆弾の衝突判定
+        for i, bomb in enumerate(bombs):
+            if beam is not None:
+                if beam.rct.colliderect(bomb.rct):
+                    bombs[i] = None
+                    beam = None
+
+                    bird.change_img(6, screen)
+                    pg.display.update()
+                    time.sleep(0.5)
+
+        # 消滅した爆弾をリストから削除
+        bombs = [bomb for bomb in bombs if bomb is not None]
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
@@ -187,7 +197,7 @@ def main():
         if beam is not None:
             beam.update(screen)
 
-        if bomb is not None:
+        for bomb in bombs:
             bomb.update(screen)
 
         pg.display.update()
