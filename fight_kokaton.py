@@ -186,6 +186,36 @@ class Score:
         )
         screen.blit(self.img, self.rct)
 
+class Explosion:
+    """
+    爆弾撃破時の爆発エフェクトに関するクラス
+    """
+    def __init__(self, bomb: "Bomb"):
+        """
+        爆発画像Surfaceを生成する
+        引数 bomb：撃破された爆弾
+        """
+        img = pg.image.load("fig/explosion.png")
+        self.imgs = [
+            img,
+            pg.transform.flip(img, True, True)
+        ]
+        self.rct = img.get_rect()
+        self.rct.center = bomb.rct.center
+        self.life = 20
+
+    def update(self, screen: pg.Surface):
+        """
+        爆発画像を切り替えながら画面に表示する
+        引数 screen：画面Surface
+        """
+        self.life -= 1
+        if self.life > 0:
+            screen.blit(
+                self.imgs[(self.life // 5) % 2],
+                self.rct
+            )
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -198,6 +228,7 @@ def main():
     ]
 
     beams = []
+    explosions = []
     score = Score()
     clock = pg.time.Clock()
     tmr = 0
@@ -229,17 +260,22 @@ def main():
             for j, beam in enumerate(beams):
                 if beam is not None:
                     if beam.rct.colliderect(bomb.rct):
+                        explosions.append(Explosion(bomb))
                         bombs[i] = None
                         beams[j] = None
                         score.value += 1
 
                         bird.change_img(6, screen)
-                        pg.display.update()
-                        time.sleep(0.5)
                         break
 
         # 消滅した爆弾をリストから削除
         bombs = [bomb for bomb in bombs if bomb is not None]
+
+                # 表示時間が終了した爆発を削除
+        explosions = [
+            explosion for explosion in explosions
+            if explosion.life > 0
+        ]
 
         # 消滅したビームと画面外のビームを削除
         beams = [
@@ -257,6 +293,9 @@ def main():
 
         for bomb in bombs:
             bomb.update(screen)
+
+        for explosion in explosions:
+            explosion.update(screen)    
 
         score.update(screen)
 
