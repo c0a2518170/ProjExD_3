@@ -9,8 +9,8 @@ import pygame as pg
 WIDTH = 1100  # ゲームウィンドウの幅
 HEIGHT = 650  # ゲームウィンドウの高さ
 NUM_OF_BOMBS = 5 #爆弾の数
+RESPAWN_INTERVAL = 1 #爆弾の生成間隔
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-
 
 def check_bound(obj_rct: pg.Rect) -> tuple[bool, bool]:
     """
@@ -195,7 +195,7 @@ class Explosion:
         爆発画像Surfaceを生成する
         引数 bomb：撃破された爆弾
         """
-        img = pg.image.load("fig/explosion.png")
+        img = pg.image.load("fig/explosion.gif")
         self.imgs = [
             img,
             pg.transform.flip(img, True, True)
@@ -270,6 +270,16 @@ def main():
 
         # 消滅した爆弾をリストから削除
         bombs = [bomb for bomb in bombs if bomb is not None]
+        # 一定時間ごとに爆弾を追加生成する
+        if tmr % RESPAWN_INTERVAL == 0:
+            if len(bombs) < NUM_OF_BOMBS:
+                new_bomb = Bomb((255, 0, 0), 10)
+
+                dx = new_bomb.rct.centerx - bird.rct.centerx
+                dy = new_bomb.rct.centery - bird.rct.centery
+
+                if math.hypot(dx, dy) >= 300:
+                    bombs.append(new_bomb)
 
                 # 表示時間が終了した爆発を削除
         explosions = [
@@ -296,7 +306,7 @@ def main():
 
         for explosion in explosions:
             explosion.update(screen)    
-
+ 
         score.update(screen)
 
         pg.display.update()
